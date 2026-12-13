@@ -16,6 +16,7 @@ use App\Models\ProjectFieldOption;
 use App\Models\ProjectItem;
 use App\Services\Activity\ActivityRecorder;
 use App\Support\LabelName;
+use App\Support\PlanStepWarnings;
 use App\Support\TextReplacements;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +32,7 @@ class ReviseTodoIssue
         private readonly SyncIssueLinks $syncLinks,
         private readonly SyncStepFields $syncStep,
         private readonly AssignIssueToProject $assignToProject,
+        private readonly PlanStepWarnings $planWarnings,
     ) {}
 
     /**
@@ -150,7 +152,7 @@ class ReviseTodoIssue
 
             // attempts: 3 — same transient "database is locked" race against the scheduler's
             // push-queue drain as CompleteTodoTask; see that Action for the observed incident.
-            return DB::transaction(function () use ($issue, $title, $body, $areaChange, $project, $groupChange, $priorityChange, $priorityOptionId, $groupId, $note, $addLabels, $removeLabels, $parent, $clearParent, $newGroupName, $addLinks, $removeLinks, $step, $blockedBy): Issue {
+            $result = DB::transaction(function () use ($issue, $title, $body, $areaChange, $project, $groupChange, $priorityChange, $priorityOptionId, $groupId, $note, $addLabels, $removeLabels, $parent, $clearParent, $newGroupName, $addLinks, $removeLinks, $step, $blockedBy): Issue {
                 $changes = array_filter(['title' => $title, 'body' => $body], fn ($value): bool => $value !== null);
                 $issue->update([...$changes, 'revision' => $issue->revision + 1]);
                 $this->recorder->changeModel('ReviseTodoIssue', $issue, 'Revised');
@@ -205,6 +207,9 @@ class ReviseTodoIssue
 
                 return $issue->fresh();
             }, 3);
+            $this->planWarnings->child($result);
+
+            return $result;
         };
 
         if ($idempotencyKey === null || $idempotencyKey === '') {

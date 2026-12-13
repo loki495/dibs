@@ -12,6 +12,7 @@ use App\Models\ProjectFieldOption;
 use App\Models\ProjectItem;
 use App\Services\Activity\ActivityRecorder;
 use App\Support\ChildLimit;
+use App\Support\PlanStepWarnings;
 use App\Support\WriteWarnings;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +28,7 @@ class CreateTodoIssue
         private readonly SyncStepFields $syncStep,
         private readonly ChildLimit $childLimit,
         private readonly WriteWarnings $warnings,
+        private readonly PlanStepWarnings $planWarnings,
     ) {}
 
     /**
@@ -172,6 +174,7 @@ class CreateTodoIssue
             if ($limitWarning !== null) {
                 $this->warnings->add($limitWarning, $this->childLimit->key($parent));
             }
+            $this->planWarnings->child($issue);
 
             return $issue;
         };
