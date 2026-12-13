@@ -52,7 +52,7 @@ class ChildLimit
         }
 
         if ($total >= (int) config('dibs.child_limit.warn_at')) {
-            return "\"{$title}\" now has {$total} sub-tasks; GitHub allows at most {$cap}.";
+            return "\"{$title}\" now has {$total} sub-tasks; GitHub allows at most {$cap}. Consider a themed sub-parent.";
         }
 
         return null;
