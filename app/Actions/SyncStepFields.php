@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class SyncStepFields
 {
     /** @var array<string, string> argument key => issues column */
-    public const array FIELDS = ['doneWhen' => 'done_when', 'evidence' => 'evidence', 'filesLikely' => 'files_likely'];
+    public const array FIELDS = ['doneWhen' => 'done_when', 'evidence' => 'evidence', 'filesLikely' => 'files_likely', 'model' => 'step_model', 'effort' => 'step_effort'];
 
     public function __construct(private readonly ActivityRecorder $recorder) {}
 

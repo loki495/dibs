@@ -130,9 +130,9 @@ class DescribeTodoIssue
         $values = StepTemplate::values($issue, $body);
         $blockedBy = $issue->blockedBy()->where('is_available', true)->get()
             ->map(fn (Issue $blocker): array => ['id' => $blocker->id, 'title' => $this->trust->title($blocker), 'state' => $blocker->state])->all();
-        $step = ['doneWhen' => $values['doneWhen'], 'evidence' => $values['evidence'], 'filesLikely' => $values['filesLikely'], 'blockedBy' => $blockedBy];
+        $step = ['doneWhen' => $values['doneWhen'], 'evidence' => $values['evidence'], 'filesLikely' => $values['filesLikely'], 'model' => $issue->step_model, 'effort' => $issue->step_effort, 'blockedBy' => $blockedBy];
 
-        return $blockedBy === [] && $values['doneWhen'] === null && $values['evidence'] === null && $values['filesLikely'] === null ? null : $step;
+        return $blockedBy === [] && $values['doneWhen'] === null && $values['evidence'] === null && $values['filesLikely'] === null && $issue->step_model === null && $issue->step_effort === null ? null : $step;
     }
 
     /**
