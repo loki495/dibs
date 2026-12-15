@@ -18,6 +18,12 @@ class DescribeTodoClaim
             return null;
         }
 
+        return $this->describe($claim);
+    }
+
+    /** @return array<string, mixed> */
+    public function describe(TaskClaim $claim): array
+    {
         $session = $claim->agentSession;
         $liveness = $this->liveness->handle($claim);
 
