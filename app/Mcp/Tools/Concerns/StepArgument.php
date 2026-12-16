@@ -50,7 +50,9 @@ final class StepArgument
                 'doneWhen' => $field('When the step may close: what must be true and what evidence is recorded.'),
                 'evidence' => $field('The evidence its completion records (commit SHA, test command and exit code, docs).'),
                 'filesLikely' => $field('The files or areas the step probably touches.'),
-            ])->description('Plan step fields, kept as data and returned in todo_show `step` and the work order; only the keys given change, and the body is not touched. An empty field falls back to the matching "Done-when:", "Evidence:" or "Files likely:" body line.'),
+                'model' => $field('The suggested model for the step.'),
+                'effort' => $field('The suggested reasoning effort for the step.'),
+            ])->description('Plan step fields, including optional model and effort, kept as data and returned in todo_show `step` and the work order; only the keys given change, and the body is not touched. An empty contract field falls back to the matching "Done-when:", "Evidence:" or "Files likely:" body line.'),
             'blockedBy' => $schema->array()->items($schema->integer())->description($blockedByMeaning),
         ];
     }

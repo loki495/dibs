@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Exceptions\TodoValidationException;
 use App\Models\Issue;
 use App\Support\ChildLimit;
+use App\Support\PlanStepWarnings;
 use Illuminate\Support\Facades\DB;
 
 class ScaffoldTodoPlan
@@ -67,6 +68,8 @@ class ScaffoldTodoPlan
                     blockedBy: isset($child['blockedBy']) ? array_map(fn (int $position): int => $ids[$position], $child['blockedBy']) : null,
                 )->id;
             }
+
+            app(PlanStepWarnings::class)->plan($plan);
 
             return $plan->refresh()->load('children');
         });

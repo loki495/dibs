@@ -54,11 +54,12 @@ it('refuses the whole scaffold at 101 children and creates nothing', function ()
         ->and(app(WriteWarnings::class)->all())->toBe([]);
 });
 
-it('does not check when the instance is not mirrored', function (): void {
+it('warns but does not enforce the GitHub cap when the instance is not mirrored', function (): void {
     localOnlyParent();
 
     $plan = app(ScaffoldTodoPlan::class)->handle(title: 'Local plan', children: scaffoldChildren(120));
 
     expect($plan->children)->toHaveCount(120)
-        ->and(app(WriteWarnings::class)->all())->toBe([]);
+        ->and(app(WriteWarnings::class)->all())->toHaveCount(1)
+        ->and(app(WriteWarnings::class)->all()[0])->toContain('120')->toContain('themed sub-parent');
 });

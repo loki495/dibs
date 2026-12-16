@@ -67,6 +67,8 @@ class DescribeWorkOrder
             'doneWhen' => $values['doneWhen'],
             'evidence' => $values['evidence'],
             'filesLikely' => $values['filesLikely'],
+            'model' => $step->step_model,
+            'effort' => $step->step_effort,
             'blockedBy' => $step->blockedBy()->where('is_available', true)->get()
                 ->map(fn (Issue $blocker): array => ['id' => $blocker->id, 'title' => $this->trust->title($blocker), 'state' => $blocker->state])->all(),
             'rules' => array_values($rules),
@@ -145,7 +147,7 @@ class DescribeWorkOrder
      */
     private function capped(array $order): array
     {
-        foreach ([['lastCheckpoint', 'text'], ['objective'], ['filesLikely'], ['evidence'], ['doneWhen']] as $path) {
+        foreach ([['lastCheckpoint', 'text'], ['objective'], ['filesLikely'], ['evidence'], ['doneWhen'], ['model'], ['effort']] as $path) {
             if ($this->length($order) <= self::MAX_CHARS) {
                 return $order;
             }
