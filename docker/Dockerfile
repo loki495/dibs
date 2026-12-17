@@ -28,5 +28,6 @@ FROM base AS test
 # here to somewhere www-data actually owns, outside /var/www/html so it survives the
 # bind mount shadowing the image's own filesystem at container start.
 ENV PLAYWRIGHT_BROWSERS_PATH=/var/www/.cache/ms-playwright
+COPY package.json /tmp/package.json
 COPY docker/setup-test-container.sh /tmp/setup-test.sh
 RUN bash /tmp/setup-test.sh
