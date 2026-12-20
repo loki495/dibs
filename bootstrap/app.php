@@ -11,17 +11,25 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // The remote MCP connector's OAuth routes take no session, cookie or CSRF middleware.
+        then: function (): void {
+            Route::group([], base_path('routes/mcp.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, so the canonical origin is set before any route middleware (auth in particular) can
         // build a redirect.
         $middleware->prepend(ForceCanonicalUrl::class);
+        // OAuth values (passphrase, state, codes) must reach the server byte for byte.
+        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('oauth/*')]);
+        $middleware->convertEmptyStringsToNull(except: [fn (Request $request): bool => $request->is('oauth/*')]);
         // Demo mode only (config('dibs.demo_mode')) -- no-op otherwise. Must run after
         // EncryptCookies (it reads the visitor-id cookie -- a bare prependToGroup runs before
         // EncryptCookies decrypts anything, so the cookie never validates and a fresh visitor
