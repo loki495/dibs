@@ -194,7 +194,7 @@ describe('a live token', function (): void {
         $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
         $call = remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres']]], $token);
 
-        expect($names)->toHaveCount(11)->not->toContain('todo_comment')->not->toContain('todo_add_plan_step')->not->toContain('todo_set_owner', 'todo_create_label', 'todo_update_labels', 'todo_close', 'todo_reopen')
+        expect($names)->toHaveCount(11)->not->toContain('todo_comment')->not->toContain('todo_add_plan_step')->not->toContain('todo_set_owner', 'todo_create_label', 'todo_update_labels', 'todo_close', 'todo_reopen', 'todo_release_claim')
             ->and($call->json('error') ?? $call->json('result.isError'))->not->toBeNull()->not->toBeFalse()
             ->and($issue->refresh()->owner)->toBeNull();
     });
@@ -206,7 +206,7 @@ describe('a live token', function (): void {
 
         $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
 
-        expect($names)->toHaveCount(11)->not->toContain('todo_set_owner', 'todo_create_label', 'todo_update_labels', 'todo_close', 'todo_reopen');
+        expect($names)->toHaveCount(11)->not->toContain('todo_set_owner', 'todo_create_label', 'todo_update_labels', 'todo_close', 'todo_reopen', 'todo_release_claim');
     });
 
     it('lists and runs the write tools for a write token, attributed to the remote client', function (): void {
@@ -218,11 +218,11 @@ describe('a live token', function (): void {
         remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres'], '_meta' => ['clientInfo' => ['name' => 'spoofed-local-agent']]]], $token)
             ->assertOk()->assertJsonPath('result.isError', false);
 
-        expect($names)->toHaveCount(19)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner', 'todo_create', 'todo_create_label', 'todo_update_labels', 'todo_close', 'todo_reopen')
+        expect($names)->toHaveCount(20)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner', 'todo_create', 'todo_create_label', 'todo_update_labels', 'todo_close', 'todo_reopen', 'todo_release_claim')
             ->and($names)->toBe([
                 'todo_add_plan_step', 'todo_claim_status', 'todo_close', 'todo_comment', 'todo_context',
                 'todo_create', 'todo_create_label', 'todo_dropped', 'todo_list', 'todo_metadata',
-                'todo_next', 'todo_peek', 'todo_queue_status', 'todo_reopen', 'todo_search', 'todo_set_owner',
+                'todo_next', 'todo_peek', 'todo_queue_status', 'todo_release_claim', 'todo_reopen', 'todo_search', 'todo_set_owner',
                 'todo_show', 'todo_status', 'todo_update_labels',
             ])
             ->and($issue->refresh()->owner)->toBe('Andres')

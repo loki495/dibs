@@ -132,18 +132,18 @@ the only layout where a compromised web tier stays inside a container.
 
 - **Attack.** When `DIBS_MCP_ENABLED` is on, `/mcp` and the OAuth routes are reachable by anyone who can
   reach the host. A stolen access or refresh token reads every record, including private task text, and
-  with `dibs:write` can create durable tasks or knowledge records, comment, add plan steps, set owners, change labels, and close or reopen records.
+  with `dibs:write` can create durable tasks or knowledge records, comment, add plan steps, set owners, change labels, close or reopen records, and release claims whose lease expired or whose holder is verified dead.
   Five wrong passphrases in 15 minutes lock
   approval for everyone, so a stranger can delay a new client's approval.
 - **Preconditions.** Network access to the public origin. Approving a client needs the passphrase. Reading
   needs a live token.
 - **Mitigations today.** OAuth 2.1 with PKCE S256 and a passphrase approval page. Only token hashes are
   stored, outside the workspace database. Access tokens last an hour, and refresh tokens rotate, with
-  replay revoking the family. There are global and per-IP rate limits. No claim, claim-scoped complete, revise,
-  scaffold or delete tool is offered remotely. The 11 read tools and eight write tools are an
+  replay revoking the family. There are global and per-IP rate limits. No claim, heartbeat, claim-scoped complete, revise,
+  scaffold or delete tool is offered remotely. The 11 read tools and nine write tools are an
   explicit allowlist; write tools need both `DIBS_MCP_WRITE_ENABLED` and the `dibs:write` scope and share
   a write rate limit. Remote `todo_create` accepts one durable record with a limited field set, refuses
-  rule labels and rule-labelled parents, and rejects batch, temporary, link and other local-only fields. Remote label creation normalizes names, refuses duplicates and rule labels, and offers no rename or delete. Label updates preserve other labels and atomically reject rule records, temporary tasks, invalid or unavailable ids, cross-repository ids and contradictory deltas. Remote close and reopen need a note, refuse rule records and temporary tasks (a remote close never hard-deletes), and commit the state change, note and audit entry atomically.
+  rule labels and rule-labelled parents, and rejects batch, temporary, link and other local-only fields. Remote label creation normalizes names, refuses duplicates and rule labels, and offers no rename or delete. Label updates preserve other labels and atomically reject rule records, temporary tasks, invalid or unavailable ids, cross-repository ids and contradictory deltas. Remote close and reopen need a note, refuse rule records and temporary tasks (a remote close never hard-deletes), and commit the state change, note and audit entry atomically. Remote claim release uses the local takeover check (strict lease expiry or a direct, verified-dead liveness check, never the watcher's recording), refuses a live claim, and never returns a token or pid.
   Untrusted GitHub text is withheld as for local agents. Remote calls are logged as
   `mcp-remote:<client id prefix>`.
 - **What to do.** Keep the connector off unless you use it. If a proxy guards the host, bypass it only for

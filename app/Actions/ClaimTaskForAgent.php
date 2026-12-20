@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  */
 class ClaimTaskForAgent
 {
-    public function __construct(private readonly LinuxProcessLiveness $liveness, private readonly FindClaimPathOverlaps $overlaps) {}
+    public function __construct(private readonly LinuxProcessLiveness $liveness, private readonly FindClaimPathOverlaps $overlaps, private readonly ReleaseStaleOrDeadClaim $releaseStaleOrDead) {}
 
     /**
      * @param  list<string>  $paths  absolute files/directories the work will touch; only reported against other live claims, never a lock
@@ -40,7 +40,10 @@ class ClaimTaskForAgent
         // attempts: 3 — same transient "database is locked" race against the scheduler's
         // push-queue drain as CompleteTodoTask; see that Action for the observed incident.
         return DB::transaction(function () use ($issue, $agentName, $pid, $minutes, $paths): array {
-            $this->releaseIfStaleOrDead($issue);
+            $existing = TaskClaim::query()->where('issue_id', $issue->id)->whereNull('released_at')->with('agentSession')->first();
+            if ($existing instanceof TaskClaim) {
+                $this->releaseStaleOrDead->handle($existing);
+            }
 
             $active = TaskClaim::query()->where('issue_id', $issue->id)->whereNull('released_at')->exists();
             if ($active) {
@@ -71,30 +74,5 @@ class ClaimTaskForAgent
 
             return ['claim' => $claim, 'capability_token' => $token, 'is_verified_live' => $isVerifiedLive, 'overlaps' => $overlaps];
         }, 3);
-    }
-
-    /**
-     * Auto-releases an existing claim on this issue if its lease already expired, or — the actual
-     * hardening — if its session claimed verified liveness but that exact (pid, start time) no longer
-     * exists (the process died and its PID may since have been reused for something unrelated).
-     * A claim whose liveness was never verifiable in the first place (weaker-assurance mode) is left
-     * alone here; only an explicit lease expiry or a confirmed-dead verified process force a takeover.
-     */
-    private function releaseIfStaleOrDead(Issue $issue): void
-    {
-        $active = TaskClaim::query()->where('issue_id', $issue->id)->whereNull('released_at')->with('agentSession')->first();
-        if (! $active instanceof TaskClaim) {
-            return;
-        }
-        if ($active->expires_at->isPast()) {
-            $active->update(['released_at' => now(), 'end_reason' => TaskClaim::END_STALE]);
-
-            return;
-        }
-        $session = $active->agentSession;
-        if ($session->is_verified_live && $session->pid !== null && $session->process_started_at !== null
-            && $this->liveness->currentlyAlive($session->pid, $session->process_started_at) === false) {
-            $active->update(['released_at' => now(), 'end_reason' => TaskClaim::END_DEAD]);
-        }
     }
 }
