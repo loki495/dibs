@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\ChangeLog;
+use App\Models\Issue;
+use App\Models\McpCallLog;
 use App\Services\RemoteMcp\OAuthServer;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
@@ -158,6 +161,44 @@ describe('a live token', function (): void {
         config(['dibs-mcp.write_enabled' => true]);
 
         remoteMcpPost(remoteMcpInitialize(), remoteMcpToken('1'))->assertOk();
+    });
+
+    it('hides and refuses the write tools for a read-only token', function (): void {
+        config(['dibs-mcp.write_enabled' => true]);
+        $token = remoteMcpToken();
+        $issue = Issue::factory()->create();
+
+        $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
+        $call = remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres']]], $token);
+
+        expect($names)->toHaveCount(11)->not->toContain('todo_comment')->not->toContain('todo_add_plan_step')->not->toContain('todo_set_owner')
+            ->and($call->json('error') ?? $call->json('result.isError'))->not->toBeNull()->not->toBeFalse()
+            ->and($issue->refresh()->owner)->toBeNull();
+    });
+
+    it('hides the write tools from a write token once remote writes are disabled', function (): void {
+        config(['dibs-mcp.write_enabled' => true]);
+        $token = remoteMcpToken('1');
+        config(['dibs-mcp.write_enabled' => false]);
+
+        $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
+
+        expect($names)->toHaveCount(11)->not->toContain('todo_set_owner');
+    });
+
+    it('lists and runs the write tools for a write token, attributed to the remote client', function (): void {
+        config(['dibs-mcp.write_enabled' => true]);
+        $token = remoteMcpToken('1');
+        $issue = Issue::factory()->create();
+
+        $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
+        remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres'], '_meta' => ['clientInfo' => ['name' => 'spoofed-local-agent']]]], $token)
+            ->assertOk()->assertJsonPath('result.isError', false);
+
+        expect($names)->toHaveCount(14)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner')
+            ->and($issue->refresh()->owner)->toBe('Andres')
+            ->and(McpCallLog::query()->where('tool', 'todo_set_owner')->sole()->agent_label)->toStartWith('mcp-remote:')->toHaveLength(19)
+            ->and(ChangeLog::query()->where('action', 'SetTodoOwner')->sole()->actor_label)->toStartWith('mcp-remote:');
     });
 });
 
