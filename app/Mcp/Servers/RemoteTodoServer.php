@@ -6,7 +6,17 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Methods\InitializeLegacyClient;
 use App\Mcp\Methods\LogToolCall;
+use App\Mcp\Tools\DescribeTodoClaimTool;
+use App\Mcp\Tools\DescribeTodoContext;
+use App\Mcp\Tools\DescribeTodoIssue;
+use App\Mcp\Tools\DescribeTodoMetadata;
+use App\Mcp\Tools\DescribeTodoQueueStatus;
 use App\Mcp\Tools\DescribeTodoServer;
+use App\Mcp\Tools\FindDroppedWorkTool;
+use App\Mcp\Tools\ListTodoTasks;
+use App\Mcp\Tools\NextTodoStep;
+use App\Mcp\Tools\PeekTodoTasks;
+use App\Mcp\Tools\SearchTodoIssues;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -23,6 +33,16 @@ class RemoteTodoServer extends Server
 {
     protected array $tools = [
         DescribeTodoServer::class,
+        DescribeTodoContext::class,
+        DescribeTodoMetadata::class,
+        ListTodoTasks::class,
+        SearchTodoIssues::class,
+        DescribeTodoIssue::class,
+        PeekTodoTasks::class,
+        DescribeTodoQueueStatus::class,
+        NextTodoStep::class,
+        DescribeTodoClaimTool::class,
+        FindDroppedWorkTool::class,
     ];
 
     protected function boot(): void
