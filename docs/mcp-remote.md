@@ -20,10 +20,11 @@ security model.
   - `todo_set_owner` sets or clears an issue's free-text owner.
   - `todo_create_label` creates a normalized label with an optional description. Labels cannot be renamed or deleted remotely.
   - `todo_update_labels` atomically adds and removes labels on an existing issue while preserving other labels; rule records and temporary tasks are refused.
-- **Not offered:** revising tasks, completing, reopening, scaffolding plans, any delete, and the
+  - `todo_close` closes an issue (reason `COMPLETED` or `NOT_PLANNED`) and `todo_reopen` reopens one. Each needs a note, kept as the closing note or an ordinary comment. Rule records and temporary tasks are refused; repeating a close or reopen changes nothing.
+- **Not offered:** revising tasks, claim-scoped completion, scaffolding plans, any delete, and the
   claim lifecycle. Claims bind to a process on the Dibs host, which a remote client does not have.
 
-There are 11 read tools and six write tools. Label creation accepts a name (1–50 characters after normalization) and an optional nullable description (up to 100 characters). Label updates accept an issue id and optional add/remove label id lists; contradictory deltas are refused. Remote `todo_create` accepts only `title`, `body`,
+There are 11 read tools and eight write tools. Label creation accepts a name (1–50 characters after normalization) and an optional nullable description (up to 100 characters). Label updates accept an issue id and optional add/remove label id lists; contradictory deltas are refused. Remote `todo_create` accepts only `title`, `body`,
 `parentId`, `area`, `groupId`, `labelNames`, `labelIds` and `idempotencyKey`; see the full contract for
 parent assignment inheritance and retry behavior.
 

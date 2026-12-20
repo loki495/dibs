@@ -17,9 +17,11 @@ use App\Mcp\Tools\ListTodoTasks;
 use App\Mcp\Tools\NextTodoStep;
 use App\Mcp\Tools\PeekTodoTasks;
 use App\Mcp\Tools\Remote\AddPlanStepTool;
+use App\Mcp\Tools\Remote\RemoteCloseTodoTool;
 use App\Mcp\Tools\Remote\RemoteCommentOnTodoTask;
 use App\Mcp\Tools\Remote\RemoteCreateLabelTool;
 use App\Mcp\Tools\Remote\RemoteCreateTodoTask;
+use App\Mcp\Tools\Remote\RemoteReopenTodoTool;
 use App\Mcp\Tools\Remote\RemoteUpdateLabelsTool;
 use App\Mcp\Tools\Remote\SetTodoOwnerTool;
 use App\Mcp\Tools\SearchTodoIssues;
@@ -55,6 +57,8 @@ class RemoteTodoServer extends Server
         RemoteCreateTodoTask::class,
         RemoteCreateLabelTool::class,
         RemoteUpdateLabelsTool::class,
+        RemoteCloseTodoTool::class,
+        RemoteReopenTodoTool::class,
         AddPlanStepTool::class,
         SetTodoOwnerTool::class,
     ];
