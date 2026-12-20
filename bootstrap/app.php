@@ -4,6 +4,7 @@ use App\Http\Middleware\AutoLoginForTrustedRequests;
 use App\Http\Middleware\BeginActivityContext;
 use App\Http\Middleware\ForceCanonicalUrl;
 use App\Http\Middleware\ResolveDemoDatabase;
+use App\Http\Middleware\ThrottleRemoteMcpByIp;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -27,9 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Global, so the canonical origin is set before any route middleware (auth in particular) can
         // build a redirect.
         $middleware->prepend(ForceCanonicalUrl::class);
-        // OAuth values (passphrase, state, codes) must reach the server byte for byte.
-        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('oauth/*')]);
-        $middleware->convertEmptyStringsToNull(except: [fn (Request $request): bool => $request->is('oauth/*')]);
+        // OAuth values (passphrase, state, codes) and MCP bodies must reach the server byte for byte.
+        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('oauth/*', 'mcp')]);
+        $middleware->convertEmptyStringsToNull(except: [fn (Request $request): bool => $request->is('oauth/*', 'mcp')]);
+        $middleware->alias(['remote-mcp.ip' => ThrottleRemoteMcpByIp::class]);
         // Demo mode only (config('dibs.demo_mode')) -- no-op otherwise. Must run after
         // EncryptCookies (it reads the visitor-id cookie -- a bare prependToGroup runs before
         // EncryptCookies decrypts anything, so the cookie never validates and a fresh visitor

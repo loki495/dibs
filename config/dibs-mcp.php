@@ -30,6 +30,14 @@ return [
     'rate_limit' => env('DIBS_MCP_RATE_LIMIT', 60),
     'write_rate_limit' => env('DIBS_MCP_WRITE_RATE_LIMIT', 10),
 
+    // Requests per client IP to /oauth/* per rolling 10 minutes, and client registrations per IP per hour.
+    'oauth_ip_limit' => env('DIBS_MCP_OAUTH_IP_LIMIT', 60),
+    'register_ip_limit' => env('DIBS_MCP_REGISTER_IP_LIMIT', 5),
+
+    // Header holding the real client IP set by the edge proxy (Cloudflare's CF-Connecting-IP behind a tunnel,
+    // where every request reaches the app from the tunnel host). Blank uses Laravel's proxy-aware request IP.
+    'client_ip_header' => env('DIBS_MCP_CLIENT_IP_HEADER', 'CF-Connecting-IP'),
+
     // Directory of the OAuth store (oauth.sqlite, hashes only), created 0700 with the file 0600.
     // Kept apart from the workspace database so it is never exported, restored or mirrored.
     'state_dir' => env('DIBS_MCP_STATE_DIR', storage_path('mcp')),

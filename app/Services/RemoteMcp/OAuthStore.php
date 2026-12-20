@@ -30,7 +30,7 @@ final class OAuthStore
 
     private const int MAX_PENDING_AUTH_REQUESTS = 200;
 
-    private const int STALE_CLIENT_SECONDS = 86400;
+    private const int STALE_CLIENT_SECONDS = 3600;
 
     private ?PDO $pdo = null;
 
@@ -75,6 +75,8 @@ final class OAuthStore
         $pdo->exec('CREATE TABLE IF NOT EXISTS registrations (at INTEGER NOT NULL)');
         $pdo->exec('CREATE TABLE IF NOT EXISTS rate (at REAL NOT NULL)');
         $pdo->exec('CREATE TABLE IF NOT EXISTS write_rate (at INTEGER NOT NULL)');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS ip_hits (bucket TEXT NOT NULL, ip_hash TEXT NOT NULL, at INTEGER NOT NULL)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS ip_hits_lookup ON ip_hits (bucket, ip_hash, at)');
     }
 
     private function secret(int $bytes): string
@@ -144,7 +146,7 @@ final class OAuthStore
                 return 'rate';
             }
             // Registration is open to anyone, so a full table must not lock the owner out for good:
-            // a client older than a day with no live token and no pending request is dropped first.
+            // a client older than an hour with no live token and no pending request is dropped first.
             $pdo->prepare(
                 'DELETE FROM clients WHERE issued_at < ?'
                 .' AND client_id NOT IN (SELECT client_id FROM tokens WHERE revoked = 0 AND expires_at >= ?)'
@@ -365,6 +367,27 @@ final class OAuthStore
                 return false;
             }
             $pdo->prepare('INSERT INTO write_rate (at) VALUES (?)')->execute([$now]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Counts one request from $ip in $bucket unless $limit requests already ran in the rolling window;
+     * true when counted. Only a hash of the IP is stored.
+     */
+    public function reserveForIp(string $bucket, string $ip, int $limit, int $window, int $now): bool
+    {
+        $ipHash = hash('sha256', $ip);
+
+        return $this->immediate(static function (PDO $pdo) use ($bucket, $ipHash, $limit, $window, $now): bool {
+            $pdo->prepare('DELETE FROM ip_hits WHERE bucket = ? AND at <= ?')->execute([$bucket, $now - $window]);
+            $statement = $pdo->prepare('SELECT COUNT(*) FROM ip_hits WHERE bucket = ? AND ip_hash = ?');
+            $statement->execute([$bucket, $ipHash]);
+            if ((int) $statement->fetchColumn() >= $limit) {
+                return false;
+            }
+            $pdo->prepare('INSERT INTO ip_hits (bucket, ip_hash, at) VALUES (?, ?, ?)')->execute([$bucket, $ipHash, $now]);
 
             return true;
         });

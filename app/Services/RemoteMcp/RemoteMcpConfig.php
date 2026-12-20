@@ -137,6 +137,23 @@ final class RemoteMcpConfig
         return self::clampedInt('write_rate_limit', 10, 1, 100);
     }
 
+    public static function oauthIpLimit(): int
+    {
+        return self::clampedInt('oauth_ip_limit', 60, 1, 1000);
+    }
+
+    public static function registerIpLimit(): int
+    {
+        return self::clampedInt('register_ip_limit', 5, 1, 100);
+    }
+
+    public static function clientIpHeader(): string
+    {
+        $header = config('dibs-mcp.client_ip_header');
+
+        return is_string($header) ? trim($header) : '';
+    }
+
     public static function stateDir(): string
     {
         $dir = config('dibs-mcp.state_dir');
