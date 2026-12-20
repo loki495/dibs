@@ -10,7 +10,7 @@ final class WorkspaceArchive
 {
     public const string FORMAT = 'dibs-workspace';
 
-    public const int VERSION = 5;
+    public const int VERSION = 6;
 
     /** @var list<string> */
     public const array TABLES = [

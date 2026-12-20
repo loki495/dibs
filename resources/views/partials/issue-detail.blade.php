@@ -132,6 +132,9 @@
                     @endif
                 </section>
             @endif
+            @if ($detail['owner'] !== null)
+                <p class="text-sm"><span class="text-slate-500">{{ __('Owner') }}</span> <span class="break-words">{{ $detail['owner'] }}</span></p>
+            @endif
             @if ($detail['step'] !== [] || $detail['blockedBy'] !== [])
                 <section aria-label="{{ __('Step') }}" class="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-950/60">
                     <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-xs">
