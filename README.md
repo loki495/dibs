@@ -252,6 +252,13 @@ an upgrade): the MCP server is a process inside it, so a restart drops the conne
 first in a session to confirm you reached the intended instance. Teach the agent how to use the tools
 with [`skills/dibs/SKILL.md`](skills/dibs/SKILL.md), below.
 
+### Connect a remote client (optional)
+
+A remote client, such as a Claude custom connector, can reach Dibs over HTTPS at `/mcp` once you turn the
+connector on. It gets the read tools, plus comments, plan steps and owners if you grant write access when
+you approve it with your passphrase. It cannot claim, complete or delete. The connector is off by default.
+Setup, the security model and how to revoke access are in [docs/mcp-remote.md](docs/mcp-remote.md).
+
 ### What agents can do
 
 - **Discovering what exists** — `todo_metadata` lists every area with its Groups and Priority options, and every label with its id, description and usage count, plus how to attach or create each; search it with `query` before inventing a new label or Group.
@@ -429,6 +436,7 @@ Open **Settings → Data export/import** to download workspace content and histo
 
 - [`docs/architecture.md`](docs/architecture.md) — data model and sync design
 - [`docs/agent-interface.md`](docs/agent-interface.md) — MCP/CLI contract for agents
+- [`docs/mcp-remote.md`](docs/mcp-remote.md) — the optional remote (HTTPS) MCP connector
 - [`skills/dibs/SKILL.md`](skills/dibs/SKILL.md) — a ready-to-use agent skill for working with Dibs
 - [`docs/bare-metal.md`](docs/bare-metal.md) — running Dibs without Docker
 - [`docs/demo-hosting.md`](docs/demo-hosting.md) — how the public demo instance is built and deployed

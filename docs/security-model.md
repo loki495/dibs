@@ -125,7 +125,26 @@ the only layout where a compromised web tier stays inside a container.
   between cooperating agents, not an access control: anything that can run the server can also read
   the database.
 - **What to do.** Treat the ability to start the MCP server as full access to Dibs. Don't expose it
-  through a network bridge (an HTTP-to-stdio proxy) without adding authentication in front.
+  through a network bridge (an HTTP-to-stdio proxy) without adding authentication in front. Use the
+  remote connector below instead.
+
+### The remote MCP connector
+
+- **Attack.** When `DIBS_MCP_ENABLED` is on, `/mcp` and the OAuth routes are reachable by anyone who can
+  reach the host. A stolen access or refresh token reads every record, including private task text, and
+  with `dibs:write` can comment, add plan steps and set owners. Five wrong passphrases in 15 minutes lock
+  approval for everyone, so a stranger can delay a new client's approval.
+- **Preconditions.** Network access to the public origin. Approving a client needs the passphrase. Reading
+  needs a live token.
+- **Mitigations today.** OAuth 2.1 with PKCE S256 and a passphrase approval page. Only token hashes are
+  stored, outside the workspace database. Access tokens last an hour, and refresh tokens rotate, with
+  replay revoking the family. There are global and per-IP rate limits. No claim, complete, revise, create
+  or delete tool is offered remotely, and write tools need both `DIBS_MCP_WRITE_ENABLED` and the
+  `dibs:write` scope. Untrusted GitHub text is withheld as for local agents. Remote calls are logged as
+  `mcp-remote:<client id prefix>`.
+- **What to do.** Keep the connector off unless you use it. If a proxy guards the host, bypass it only for
+  `/mcp`, `/oauth/*` and `/.well-known/oauth-*`. Leave `DIBS_MCP_WRITE_ENABLED` off unless a client needs to
+  write. To revoke every token, delete the OAuth store ([mcp-remote.md](mcp-remote.md)).
 
 ### The GitHub token's blast radius
 
