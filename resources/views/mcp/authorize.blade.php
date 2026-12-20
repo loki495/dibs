@@ -31,7 +31,7 @@
       <label for="passphrase">Authorize passphrase</label>
       <input type="password" id="passphrase" name="passphrase" autocomplete="current-password">
       @if ($write_offered)
-        <label class="write-grant"><input type="checkbox" name="grant_write" value="1"> Also allow this client to comment on records, add plan steps and set task owners.</label>
+        <label class="write-grant"><input type="checkbox" name="grant_write" value="1"> Also allow this client to create tasks and knowledge records, comment, add plan steps, set task owners, create and change labels, close or reopen records, and release claims whose lease expired or whose holder is gone. Rule records stay read-only.</label>
       @endif
       <div class="actions">
         <button type="submit" name="decision" value="approve" class="approve">Approve</button>

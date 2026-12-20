@@ -109,7 +109,8 @@ it('shows the write grant checkbox only when write is enabled', function (): voi
         'response_type' => 'code',
         'code_challenge_method' => 'S256',
         'code_challenge' => str_repeat('a', 43),
-    ]))->assertOk()->assertSee('name="grant_write" value="1"', false)->assertSee('An MCP client');
+    ]))->assertOk()->assertSee('name="grant_write" value="1"', false)->assertSee('An MCP client')
+        ->assertSee('create tasks and knowledge records, comment, add plan steps, set task owners, create and change labels, close or reopen records, and release claims whose lease expired or whose holder is gone. Rule records stay read-only.');
 });
 
 it('passes the passphrase and state through untrimmed and keeps an empty state', function (string $state): void {
