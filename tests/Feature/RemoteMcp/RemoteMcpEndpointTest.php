@@ -162,6 +162,10 @@ describe('a live token', function (): void {
 });
 
 describe('per-IP limits on the OAuth routes', function (): void {
+    beforeEach(function (): void {
+        config(['dibs.trusted_proxies' => ['127.0.0.1']]);
+    });
+
     it('allows 5 registrations per IP per hour and counts each IP apart', function (): void {
         $register = fn (string $ip): TestResponse => $this->postJson('/oauth/register', ['redirect_uris' => ['https://client.example/callback']], ['CF-Connecting-IP' => $ip]);
         foreach (range(1, 5) as $_) {
@@ -195,5 +199,24 @@ describe('per-IP limits on the OAuth routes', function (): void {
         'missing header' => [[], [], []],
         'malformed header' => [[], ['CF-Connecting-IP' => 'not-an-ip'], []],
         'header not configured' => [['dibs-mcp.client_ip_header' => ''], ['CF-Connecting-IP' => '192.0.2.1'], ['CF-Connecting-IP' => '192.0.2.2']],
+        'peer not a trusted proxy' => [['dibs.trusted_proxies' => ['10.9.0.0/16']], ['CF-Connecting-IP' => '192.0.2.1'], ['CF-Connecting-IP' => '192.0.2.2']],
+        'no trusted proxies configured' => [['dibs.trusted_proxies' => []], ['CF-Connecting-IP' => '192.0.2.1'], ['CF-Connecting-IP' => '192.0.2.2']],
     ]);
+
+    it('honours the header from a peer inside a trusted proxy range', function (): void {
+        config(['dibs-mcp.oauth_ip_limit' => 1, 'dibs.trusted_proxies' => ['172.18.0.0/16']]);
+        $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.5']);
+        $this->get('/oauth/authorize', ['CF-Connecting-IP' => '192.0.2.1'])->assertStatus(400);
+
+        $this->get('/oauth/authorize', ['CF-Connecting-IP' => '192.0.2.2'])->assertStatus(400);
+        $this->get('/oauth/authorize', ['CF-Connecting-IP' => '192.0.2.1'])->assertStatus(429);
+    });
+
+    it('ignores the header from an untrusted peer that varies it per request', function (): void {
+        config(['dibs-mcp.oauth_ip_limit' => 1, 'dibs.trusted_proxies' => ['172.18.0.0/16']]);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.50']);
+        $this->get('/oauth/authorize', ['CF-Connecting-IP' => '192.0.2.1'])->assertStatus(400);
+
+        $this->get('/oauth/authorize', ['CF-Connecting-IP' => '192.0.2.2'])->assertStatus(429);
+    });
 });

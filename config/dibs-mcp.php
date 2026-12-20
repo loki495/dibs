@@ -35,7 +35,8 @@ return [
     'register_ip_limit' => env('DIBS_MCP_REGISTER_IP_LIMIT', 5),
 
     // Header holding the real client IP set by the edge proxy (Cloudflare's CF-Connecting-IP behind a tunnel,
-    // where every request reaches the app from the tunnel host). Blank uses Laravel's proxy-aware request IP.
+    // where every request reaches the app from the tunnel host). Honoured only when the direct peer is in
+    // TRUSTED_PROXIES. Blank uses Laravel's proxy-aware request IP.
     'client_ip_header' => env('DIBS_MCP_CLIENT_IP_HEADER', 'CF-Connecting-IP'),
 
     // Directory of the OAuth store (oauth.sqlite, hashes only), created 0700 with the file 0600.

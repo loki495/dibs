@@ -10,6 +10,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -40,7 +41,9 @@ class ThrottleRemoteMcpByIp
     public static function clientIp(Request $request): string
     {
         $header = RemoteMcpConfig::clientIpHeader();
-        if ($header !== '') {
+        $peer = (string) $request->server('REMOTE_ADDR');
+        // Only the edge proxy may name the client: a peer that reaches the app directly could vary the header per request.
+        if ($header !== '' && $peer !== '' && IpUtils::checkIp($peer, config('dibs.trusted_proxies'))) {
             $value = trim((string) $request->header($header));
             if (filter_var($value, FILTER_VALIDATE_IP) !== false) {
                 return $value;
