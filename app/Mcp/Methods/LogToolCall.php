@@ -200,6 +200,12 @@ class LogToolCall implements Method
 
     private function agentLabel(JsonRpcRequest $request): ?string
     {
+        // A remote client names itself, so its activity is attributed to its OAuth client id instead.
+        $remoteClient = request()->attributes->get('remote_mcp.client_id');
+        if (is_string($remoteClient) && $remoteClient !== '') {
+            return 'mcp-remote:'.substr($remoteClient, 0, 8);
+        }
+
         $name = ($request->meta()[MetaKey::CLIENT_INFO->value]['name'] ?? null);
 
         return is_string($name) && $name !== '' ? $name : $this->client->name();

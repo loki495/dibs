@@ -34,7 +34,15 @@ The server name is `todo` (`Mcp::local('todo', TodoServer::class)` in `routes/ai
 
 A remote MCP connector for clients such as Claude's custom connectors is being built behind `config/dibs-mcp.php`. It is off by default, and every path below answers 404 unless `DIBS_MCP_ENABLED=true`, `DIBS_MCP_PUBLIC_BASE_URL` is an https origin with no path (plain http only for `localhost`/`127.0.0.1`) and `DIBS_MCP_PASSPHRASE_HASH` holds a `password_hash()` value. Create that value with `php artisan dibs:mcp:passphrase-hash`, which prints the `.env` line in single quotes so the `$` signs stay literal.
 
-The OAuth 2.1 authorization server (`App\Services\RemoteMcp\OAuthServer`, ported from Sessioneer) and the endpoint are in place. `POST /mcp` serves `App\Mcp\Servers\RemoteTodoServer` (`Mcp::web` in `routes/ai.php`, stateless Streamable HTTP, JSON responses). So far that server offers only `todo_status`.
+The OAuth 2.1 authorization server (`App\Services\RemoteMcp\OAuthServer`, ported from Sessioneer) and the endpoint are in place. `POST /mcp` serves `App\Mcp\Servers\RemoteTodoServer` (`Mcp::web` in `routes/ai.php`, stateless Streamable HTTP, JSON responses).
+
+- Read tools, offered to every token: `todo_status`, `todo_context`, `todo_metadata`, `todo_list`, `todo_search`, `todo_show`, `todo_peek`, `todo_queue_status`, `todo_next`, `todo_claim_status` and `todo_dropped`, the same classes and contracts as the local server. No claim lifecycle tool is offered, because a claim binds to a host process.
+- Write tools (`app/Mcp/Tools/Remote`), listed and callable only while `DIBS_MCP_WRITE_ENABLED=true` and the token holds `dibs:write`. A read-only token sees 11 tools, and calling a write tool by name fails as an unknown tool. Each handler checks the scope again before writing.
+  - `todo_comment` (`issueId`, `body`, `idempotencyKey`) adds a comment through `CreateTodoComment`. It cannot edit comments, and it refuses a record labelled `rule`.
+  - `todo_add_plan_step` (`planId`, `title`, `body`, `step`, `blockedBy`, `idempotencyKey`) creates a child through `CreateTodoIssue`. The parent must be an available issue labelled `plan`; the step inherits its project and Group.
+  - `todo_set_owner` (`id`, `owner`) sets or clears the free-text owner through `SetTodoOwner`.
+- Write calls share one rolling limit of `DIBS_MCP_WRITE_RATE_LIMIT` calls (default 10) per 10 minutes across all clients. Over it, the tool returns an error. A call counts once it passes argument validation and its tool's own checks (scope, rule record, plan parent, existing issue), even if the Action then refuses it.
+- Activity from a remote token is attributed to `mcp-remote:<first 8 characters of the OAuth client id>` in both `mcp_call_logs` and `change_logs`. The client's self-reported name is ignored. `tests/Feature/RemoteMcp/RemoteTodoServerToolsTest.php` pins the exact tool list.
 
 - `/mcp` gate (`App\Http\Middleware\AuthenticateRemoteMcp`), checked in this order:
   1. 404 on every verb while disabled.
