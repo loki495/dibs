@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/.well-known/oauth-protected-resource', [OAuthController::class, 'protectedResource']);
 Route::get('/.well-known/oauth-protected-resource/mcp', [OAuthController::class, 'protectedResource']);
 Route::get('/.well-known/oauth-authorization-server', [OAuthController::class, 'authorizationServer']);
-Route::post('/oauth/register', [OAuthController::class, 'register']);
-Route::get('/oauth/authorize', [OAuthController::class, 'authorizeForm']);
-Route::post('/oauth/authorize', [OAuthController::class, 'authorizeSubmit']);
-Route::post('/oauth/token', [OAuthController::class, 'token']);
+
+Route::middleware('remote-mcp.ip:oauth')->group(function (): void {
+    Route::post('/oauth/register', [OAuthController::class, 'register'])->middleware('remote-mcp.ip:register');
+    Route::get('/oauth/authorize', [OAuthController::class, 'authorizeForm']);
+    Route::post('/oauth/authorize', [OAuthController::class, 'authorizeSubmit']);
+    Route::post('/oauth/token', [OAuthController::class, 'token']);
+});

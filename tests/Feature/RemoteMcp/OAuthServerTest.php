@@ -262,17 +262,36 @@ describe('registration', function (): void {
         expect(oauth()->register($body, 'application/json')['_http'])->toBe(201);
     });
 
-    it('caps stored clients at 100', function (): void {
+    it('caps stored clients that hold live tokens at 100', function (): void {
+        config(['dibs-mcp.refresh_token_ttl' => 7776000]);
         foreach (range(0, 99) as $i) {
             if ($i > 0 && $i % 20 === 0) {
                 $this->travel(3601)->seconds();
             }
-            oauthRegister();
+            $client = oauthRegister();
+            expect(oauthExchange(oauthCode($client), $client)['_http'])->toBe(200);
         }
         $this->travel(3601)->seconds();
 
         expect(oauth()->register((string) json_encode(['redirect_uris' => [OAUTH_REDIRECT]]), 'application/json'))
             ->toBe(['_http' => 429, 'error' => 'temporarily_unavailable']);
+    });
+
+    it('drops clients that were never authorized after an hour', function (): void {
+        config(['dibs-mcp.refresh_token_ttl' => 86400]);
+        $authorized = oauthRegister();
+        $tokens = oauthExchange(oauthCode($authorized), $authorized);
+        oauthRegister();
+        $pending = oauthRegister();
+        $this->travel(3001)->seconds();
+        oauthRequestId($pending);
+        $this->travel(600)->seconds();
+        oauthRegister();
+
+        $clients = (new PDO('sqlite:'.OAuthStore::path()))->query('SELECT client_id FROM clients')->fetchAll(PDO::FETCH_COLUMN);
+        expect($clients)->toHaveCount(3)
+            ->toContain($authorized, $pending)
+            ->and(oauthRefresh($tokens['refresh_token'], $authorized)['_http'])->toBe(200);
     });
 });
 

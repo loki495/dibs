@@ -34,14 +34,25 @@ The server name is `todo` (`Mcp::local('todo', TodoServer::class)` in `routes/ai
 
 A remote MCP connector for clients such as Claude's custom connectors is being built behind `config/dibs-mcp.php`. It is off by default, and every path below answers 404 unless `DIBS_MCP_ENABLED=true`, `DIBS_MCP_PUBLIC_BASE_URL` is an https origin with no path (plain http only for `localhost`/`127.0.0.1`) and `DIBS_MCP_PASSPHRASE_HASH` holds a `password_hash()` value. Create that value with `php artisan dibs:mcp:passphrase-hash`, which prints the `.env` line in single quotes so the `$` signs stay literal.
 
-The OAuth 2.1 authorization server is in place (`App\Services\RemoteMcp\OAuthServer`, ported from Sessioneer). The `/mcp` endpoint itself does not exist yet.
+The OAuth 2.1 authorization server (`App\Services\RemoteMcp\OAuthServer`, ported from Sessioneer) and the endpoint are in place. `POST /mcp` serves `App\Mcp\Servers\RemoteTodoServer` (`Mcp::web` in `routes/ai.php`, stateless Streamable HTTP, JSON responses). So far that server offers only `todo_status`.
+
+- `/mcp` gate (`App\Http\Middleware\AuthenticateRemoteMcp`), checked in this order:
+  1. 404 on every verb while disabled.
+  2. 403 for any request with an `Origin` header, so no web page can call it.
+  3. 401 without a live access token. The response carries `WWW-Authenticate: Bearer resource_metadata="<base>/.well-known/oauth-protected-resource"`, plus `error="invalid_token"` when a token was sent.
+  4. 429 with `Retry-After: 60` over `DIBS_MCP_RATE_LIMIT` requests per 60 seconds across all clients.
+  5. 415 for a non-JSON body.
+  6. 413 over 64 KiB.
+
+  With a valid token, `GET` and `DELETE` get 405, since the server never streams. A request that passes carries the token's client id and scopes as the request attributes `remote_mcp.client_id` and `remote_mcp.scopes`.
 
 - Routes (`routes/mcp.php`, loaded outside the web middleware group, so there's no session, cookie or CSRF token): `GET /.well-known/oauth-protected-resource` (also at `/mcp` under it), `GET /.well-known/oauth-authorization-server`, `POST /oauth/register`, `GET|POST /oauth/authorize`, `POST /oauth/token`.
-- Clients register dynamically (RFC 7591) as public clients. Their redirect URIs must exactly match `DIBS_MCP_ALLOWED_REDIRECT_URIS` (by default Claude's two callbacks). Limits: 20 registrations per hour, 100 stored clients, and 200 pending authorization requests. A client older than a day with no live token is dropped first.
+- Clients register dynamically (RFC 7591) as public clients. Their redirect URIs must exactly match `DIBS_MCP_ALLOWED_REDIRECT_URIS` (by default Claude's two callbacks). Limits: 20 registrations per hour, 100 stored clients, and 200 pending authorization requests. A client older than an hour with no live token and no pending request is dropped before each registration.
+- Limits per client IP (`App\Http\Middleware\ThrottleRemoteMcpByIp`) apply to the `/oauth/*` routes: `DIBS_MCP_OAUTH_IP_LIMIT` requests per 10 minutes, and `DIBS_MCP_REGISTER_IP_LIMIT` registrations per hour. Over a limit the route answers 429 with `Retry-After`. The client IP comes from `DIBS_MCP_CLIENT_IP_HEADER` (default `CF-Connecting-IP`, because behind a Cloudflare tunnel every request arrives from the tunnel host). When that header is blank or not a valid IP, the proxy-aware request IP is used instead. Only a hash of the IP is stored. These limits keep one address from using up the global caps. The 5-failure passphrase lockout stays global on purpose, so spreading guesses across many IPs gains nothing.
 - Authorization uses the code flow with PKCE S256 only. The approval form asks for the passphrase, refuses a cross-origin POST, and can't be framed. Failed checks are capped at 3 per request and 5 per 15 minutes across all requests, and the lockout holds even under concurrent submissions.
 - Scopes: `dibs:read` always. `dibs:write` is granted only when `DIBS_MCP_WRITE_ENABLED=true` and the approver ticks the box on the form.
 - Access tokens last `DIBS_MCP_ACCESS_TOKEN_TTL` (default 1 hour) and refresh tokens last `DIBS_MCP_REFRESH_TOKEN_TTL` (default 30 days). Every refresh rotates the refresh token. Replaying a used code or a rotated refresh token revokes every token in that family.
-- The store is `oauth.sqlite` in `DIBS_MCP_STATE_DIR` (default `storage/mcp`; the directory is 0700 and the file 0600). It's separate from the workspace database, so it's never exported, restored or mirrored. It holds only sha256 hashes of request ids, codes and tokens. The store also keeps the shared rolling counters for the `/mcp` request limit (`DIBS_MCP_RATE_LIMIT` per 60 seconds) and the write limit (`DIBS_MCP_WRITE_RATE_LIMIT` per 10 minutes).
+- The store is `oauth.sqlite` in `DIBS_MCP_STATE_DIR` (default `storage/mcp`; the directory is 0700 and the file 0600). It's separate from the workspace database, so it's never exported, restored or mirrored. It holds only sha256 hashes of request ids, codes and tokens. The store also keeps the per-IP counters and the shared rolling counters for the `/mcp` request limit (`DIBS_MCP_RATE_LIMIT` per 60 seconds) and the write limit (`DIBS_MCP_WRITE_RATE_LIMIT` per 10 minutes).
 
 ## Boundary
 
