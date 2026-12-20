@@ -34,7 +34,7 @@ it('exports archived content and relationships without accounts or capability to
     $archive = app(ExportWorkspaceArchive::class)->handle();
 
     expect($archive['format'])->toBe('dibs-workspace')
-        ->and($archive['version'])->toBe(5)
+        ->and($archive['version'])->toBe(6)
         ->and($archive['data']['issues'])->toHaveCount(2)
         ->and($archive['data']['issue_label'])->toHaveCount(1)
         ->and($archive['data']['comments'][0]['body'])->toBe('Saved note')
@@ -235,3 +235,31 @@ it('rejects nonboolean temporary flags in archives', function (string $table, st
     expect(fn () => app(ValidateWorkspaceArchive::class)->handle(json_encode($archive, JSON_THROW_ON_ERROR)))
         ->toThrow(ValidationException::class);
 })->with([['issues', 'is_temporary'], ['labels', 'is_temporary_origin'], ['project_field_options', 'is_temporary_origin']]);
+
+it('round trips an issue owner', function (): void {
+    $owned = Issue::factory()->create(['owner' => 'Andres']);
+    $unowned = Issue::factory()->for($owned->repository, 'repository')->create();
+    $archive = app(ExportWorkspaceArchive::class)->handle();
+    DB::table('issues')->delete();
+    DB::table('repositories')->delete();
+    $user = User::factory()->create();
+
+    app(RestoreWorkspaceArchive::class)->handle(json_encode($archive, JSON_THROW_ON_ERROR), $user->id);
+
+    expect(Issue::findOrFail($owned->id)->owner)->toBe('Andres')
+        ->and(Issue::findOrFail($unowned->id)->owner)->toBeNull();
+});
+
+it('rejects an archive from before the owner column', function (): void {
+    Issue::factory()->create();
+    $archive = app(ExportWorkspaceArchive::class)->handle();
+    $archive['version'] = 5;
+    foreach ($archive['data']['issues'] as $index => $issue) {
+        unset($archive['data']['issues'][$index]['owner']);
+    }
+    DB::table('issues')->delete();
+    DB::table('repositories')->delete();
+    $user = User::factory()->create();
+
+    expect(fn () => app(RestoreWorkspaceArchive::class)->handle(json_encode($archive, JSON_THROW_ON_ERROR), $user->id))->toThrow(ValidationException::class);
+});

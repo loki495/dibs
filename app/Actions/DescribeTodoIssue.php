@@ -53,6 +53,7 @@ class DescribeTodoIssue
             ...IssueSummary::from($issue, $this->trust),
             'body' => $body,
             'bodyTruncated' => $bodyTruncated,
+            'owner' => $issue->owner,
             'parent' => $issue->parent instanceof Issue ? IssueSummary::from($issue->parent, $this->trust) : null,
             'children' => $issue->children->map(fn (Issue $child): array => IssueSummary::from($child, $this->trust))->all(),
             'memberships' => $issue->projectItems->map(fn ($item): array => [

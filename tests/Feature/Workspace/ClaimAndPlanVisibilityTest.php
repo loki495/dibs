@@ -118,3 +118,14 @@ it('shows a step\'s fields and blockers read-only in the detail panel, and no st
     Livewire::actingAs(User::factory()->create())->test('pages::workspace')->set('selected', $blocker->id)
         ->assertDontSee('Blocked by');
 });
+
+it('shows an issue owner in the detail panel and no owner line without one', function (): void {
+    $owned = Issue::factory()->create(['owner' => 'Andres <dev>']);
+    $unowned = Issue::factory()->create();
+
+    Livewire::actingAs(User::factory()->create())->test('pages::workspace')->set('selected', $owned->id)
+        ->assertSee('Owner')->assertSee('Andres <dev>')->assertDontSeeHtml('Andres <dev>');
+
+    Livewire::actingAs(User::factory()->create())->test('pages::workspace')->set('selected', $unowned->id)
+        ->assertDontSee('Owner');
+});
