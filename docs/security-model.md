@@ -140,10 +140,10 @@ the only layout where a compromised web tier stays inside a container.
 - **Mitigations today.** OAuth 2.1 with PKCE S256 and a passphrase approval page. Only token hashes are
   stored, outside the workspace database. Access tokens last an hour, and refresh tokens rotate, with
   replay revoking the family. There are global and per-IP rate limits. No claim, complete, revise,
-  reopen, scaffold or delete tool is offered remotely. The 11 read tools and four write tools are an
+  reopen, scaffold or delete tool is offered remotely. The 11 read tools and six write tools are an
   explicit allowlist; write tools need both `DIBS_MCP_WRITE_ENABLED` and the `dibs:write` scope and share
   a write rate limit. Remote `todo_create` accepts one durable record with a limited field set, refuses
-  rule labels and rule-labelled parents, and rejects batch, temporary, link and other local-only fields.
+  rule labels and rule-labelled parents, and rejects batch, temporary, link and other local-only fields. Remote label creation normalizes names, refuses duplicates and rule labels, and offers no rename or delete. Label updates preserve other labels and atomically reject rule records, temporary tasks, invalid or unavailable ids, cross-repository ids and contradictory deltas.
   Untrusted GitHub text is withheld as for local agents. Remote calls are logged as
   `mcp-remote:<client id prefix>`.
 - **What to do.** Keep the connector off unless you use it. If a proxy guards the host, bypass it only for

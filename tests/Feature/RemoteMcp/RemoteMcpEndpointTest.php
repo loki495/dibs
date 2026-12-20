@@ -50,6 +50,29 @@ function remoteMcpPost(array $message, ?string $token, array $headers = []): Tes
     return test()->call('POST', '/mcp', [], [], [], test()->transformHeadersToServerVars($headers), (string) json_encode($message));
 }
 
+/** @return list<string> */
+function remoteMcpToolNames(string $token): array
+{
+    $names = [];
+    $cursor = null;
+    $seenCursors = [];
+    do {
+        $response = remoteMcpPost([
+            'jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list',
+            'params' => $cursor === null ? new stdClass : ['cursor' => $cursor],
+        ], $token)->assertOk()->assertJsonMissingPath('error')->assertJsonStructure(['result' => ['tools']]);
+        array_push($names, ...collect($response->json('result.tools'))->pluck('name')->all());
+        $cursor = $response->json('result.nextCursor');
+        if ($cursor !== null) {
+            expect($cursor)->toBeString()->not->toBeEmpty()->not->toBeIn($seenCursors);
+            $seenCursors[] = $cursor;
+        }
+    } while ($cursor !== null);
+    sort($names);
+
+    return $names;
+}
+
 function remoteMcpInitialize(): array
 {
     return ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => ['protocolVersion' => '2025-06-18', 'capabilities' => new stdClass, 'clientInfo' => ['name' => 'claude-test', 'version' => '1']]];
@@ -171,7 +194,7 @@ describe('a live token', function (): void {
         $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
         $call = remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres']]], $token);
 
-        expect($names)->toHaveCount(11)->not->toContain('todo_comment')->not->toContain('todo_add_plan_step')->not->toContain('todo_set_owner')
+        expect($names)->toHaveCount(11)->not->toContain('todo_comment')->not->toContain('todo_add_plan_step')->not->toContain('todo_set_owner', 'todo_create_label', 'todo_update_labels')
             ->and($call->json('error') ?? $call->json('result.isError'))->not->toBeNull()->not->toBeFalse()
             ->and($issue->refresh()->owner)->toBeNull();
     });
@@ -183,7 +206,7 @@ describe('a live token', function (): void {
 
         $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
 
-        expect($names)->toHaveCount(11)->not->toContain('todo_set_owner');
+        expect($names)->toHaveCount(11)->not->toContain('todo_set_owner', 'todo_create_label', 'todo_update_labels');
     });
 
     it('lists and runs the write tools for a write token, attributed to the remote client', function (): void {
@@ -191,11 +214,17 @@ describe('a live token', function (): void {
         $token = remoteMcpToken('1');
         $issue = Issue::factory()->create();
 
-        $names = collect(remoteMcpPost(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => new stdClass], $token)->json('result.tools'))->pluck('name');
+        $names = remoteMcpToolNames($token);
         remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres'], '_meta' => ['clientInfo' => ['name' => 'spoofed-local-agent']]]], $token)
             ->assertOk()->assertJsonPath('result.isError', false);
 
-        expect($names)->toHaveCount(15)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner', 'todo_create')
+        expect($names)->toHaveCount(17)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner', 'todo_create', 'todo_create_label', 'todo_update_labels')
+            ->and($names)->toBe([
+                'todo_add_plan_step', 'todo_claim_status', 'todo_comment', 'todo_context',
+                'todo_create', 'todo_create_label', 'todo_dropped', 'todo_list', 'todo_metadata',
+                'todo_next', 'todo_peek', 'todo_queue_status', 'todo_search', 'todo_set_owner',
+                'todo_show', 'todo_status', 'todo_update_labels',
+            ])
             ->and($issue->refresh()->owner)->toBe('Andres')
             ->and(McpCallLog::query()->where('tool', 'todo_set_owner')->sole()->agent_label)->toStartWith('mcp-remote:')->toHaveLength(19)
             ->and(ChangeLog::query()->where('action', 'SetTodoOwner')->sole()->actor_label)->toStartWith('mcp-remote:');

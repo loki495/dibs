@@ -18,10 +18,12 @@ security model.
   - `todo_comment` adds a comment. It cannot edit one, and rule records refuse it.
   - `todo_add_plan_step` adds a step under a plan.
   - `todo_set_owner` sets or clears an issue's free-text owner.
+  - `todo_create_label` creates a normalized label with an optional description. Labels cannot be renamed or deleted remotely.
+  - `todo_update_labels` atomically adds and removes labels on an existing issue while preserving other labels; rule records and temporary tasks are refused.
 - **Not offered:** revising tasks, completing, reopening, scaffolding plans, any delete, and the
   claim lifecycle. Claims bind to a process on the Dibs host, which a remote client does not have.
 
-There are 11 read tools and four write tools. Remote `todo_create` accepts only `title`, `body`,
+There are 11 read tools and six write tools. Label creation accepts a name (1–50 characters after normalization) and an optional nullable description (up to 100 characters). Label updates accept an issue id and optional add/remove label id lists; contradictory deltas are refused. Remote `todo_create` accepts only `title`, `body`,
 `parentId`, `area`, `groupId`, `labelNames`, `labelIds` and `idempotencyKey`; see the full contract for
 parent assignment inheritance and retry behavior.
 

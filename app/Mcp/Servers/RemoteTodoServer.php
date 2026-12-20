@@ -18,7 +18,9 @@ use App\Mcp\Tools\NextTodoStep;
 use App\Mcp\Tools\PeekTodoTasks;
 use App\Mcp\Tools\Remote\AddPlanStepTool;
 use App\Mcp\Tools\Remote\RemoteCommentOnTodoTask;
+use App\Mcp\Tools\Remote\RemoteCreateLabelTool;
 use App\Mcp\Tools\Remote\RemoteCreateTodoTask;
+use App\Mcp\Tools\Remote\RemoteUpdateLabelsTool;
 use App\Mcp\Tools\Remote\SetTodoOwnerTool;
 use App\Mcp\Tools\SearchTodoIssues;
 use Laravel\Mcp\Server;
@@ -51,6 +53,8 @@ class RemoteTodoServer extends Server
         FindDroppedWorkTool::class,
         RemoteCommentOnTodoTask::class,
         RemoteCreateTodoTask::class,
+        RemoteCreateLabelTool::class,
+        RemoteUpdateLabelsTool::class,
         AddPlanStepTool::class,
         SetTodoOwnerTool::class,
     ];

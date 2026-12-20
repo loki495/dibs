@@ -6,7 +6,9 @@ use App\Mcp\Servers\RemoteTodoServer;
 use App\Mcp\Servers\TodoServer;
 use App\Mcp\Tools\CreateTodoTask;
 use App\Mcp\Tools\DescribeTodoServer;
+use App\Mcp\Tools\Remote\RemoteCreateLabelTool;
 use App\Mcp\Tools\Remote\RemoteCreateTodoTask;
+use App\Mcp\Tools\Remote\RemoteUpdateLabelsTool;
 
 /*
  * Pins the remote tool list: adding or removing a tool here is a deliberate, reviewed change.
@@ -21,13 +23,14 @@ function remoteToolNames(string $server): array
     return $names;
 }
 
-it('lists exactly the 11 read tools and the 4 scope-gated write tools', function (): void {
+it('lists exactly the 11 read tools and the 6 scope-gated write tools', function (): void {
     expect(remoteToolNames(RemoteTodoServer::class))->toBe([
         'todo_add_plan_step',
         'todo_claim_status',
         'todo_comment',
         'todo_context',
         'todo_create',
+        'todo_create_label',
         'todo_dropped',
         'todo_list',
         'todo_metadata',
@@ -38,6 +41,7 @@ it('lists exactly the 11 read tools and the 4 scope-gated write tools', function
         'todo_set_owner',
         'todo_show',
         'todo_status',
+        'todo_update_labels',
     ]);
 });
 
@@ -49,14 +53,14 @@ it('offers no other write, claim or report tool', function (): void {
     }
 });
 
-it('adds only the two remote-only write tools to the local server tools', function (): void {
-    expect(array_values(array_diff(remoteToolNames(RemoteTodoServer::class), remoteToolNames(TodoServer::class))))->toBe(['todo_add_plan_step', 'todo_set_owner']);
+it('adds only the four remote-only write tools to the local server tools', function (): void {
+    expect(array_values(array_diff(remoteToolNames(RemoteTodoServer::class), remoteToolNames(TodoServer::class))))->toBe(['todo_add_plan_step', 'todo_create_label', 'todo_set_owner', 'todo_update_labels']);
 });
 
 it('registers the bounded remote create class and excludes the local create class', function (): void {
     $tools = (new ReflectionProperty(RemoteTodoServer::class, 'tools'))->getDefaultValue();
 
-    expect($tools)->toContain(RemoteCreateTodoTask::class)->not->toContain(CreateTodoTask::class);
+    expect($tools)->toContain(RemoteCreateTodoTask::class, RemoteCreateLabelTool::class, RemoteUpdateLabelsTool::class)->not->toContain(CreateTodoTask::class);
 });
 
 it('answers a read tool through the remote server', function (): void {
