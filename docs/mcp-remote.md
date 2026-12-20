@@ -67,7 +67,7 @@ parent assignment inheritance and retry behavior.
 
 1. In Claude, add a custom connector with the URL `https://dibs.example.com/mcp`.
 2. Claude registers itself and opens the Dibs approval page. Enter the passphrase. Tick **Also allow this
-   client to comment on records, add plan steps and set task owners** only if this client should write.
+   client to create tasks and knowledge records, comment, …** (the write checkbox) only if this client should write.
 3. Approve. Claude receives a token and lists the tools that token allows.
 
 ## Security model
