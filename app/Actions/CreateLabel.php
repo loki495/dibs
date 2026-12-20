@@ -18,7 +18,7 @@ class CreateLabel
 {
     public function __construct(private readonly ResolveLabels $resolveLabels, private readonly ResolveActiveRepository $activeRepository) {}
 
-    public function handle(string $name): Label
+    public function handle(string $name, ?string $description = null): Label
     {
         $normalized = LabelName::normalize($name);
         if ($normalized === '') {
@@ -26,12 +26,15 @@ class CreateLabel
         }
 
         $repository = $this->activeRepository->handle();
+        if (! $repository->is_available) {
+            throw new TodoValidationException('The selected repository is no longer available.');
+        }
 
         $duplicate = Label::query()->where('repository_id', $repository->id)->whereRaw('LOWER(name) = ?', [$normalized])->exists();
         if ($duplicate) {
             throw new TodoValidationException('A label with this name already exists.');
         }
 
-        return DB::transaction(fn (): Label => $this->resolveLabels->handle($repository, collect(), [$normalized])->sole());
+        return DB::transaction(fn (): Label => $this->resolveLabels->handle($repository, collect(), [$normalized], description: $description)->sole());
     }
 }

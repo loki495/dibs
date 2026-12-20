@@ -26,7 +26,7 @@ class ResolveLabels
      * @param  list<string>  $newNames
      * @return Collection<int, Label>
      */
-    public function handle(GitHubRepository $repository, Collection $labels, array $newNames, bool $mirror = true): Collection
+    public function handle(GitHubRepository $repository, Collection $labels, array $newNames, bool $mirror = true, ?string $description = null): Collection
     {
         $resolved = collect($labels->all());
         foreach ($newNames as $name) {
@@ -46,11 +46,12 @@ class ResolveLabels
                 'github_node_id' => null,
                 'name' => $name,
                 'color' => '6B7280',
+                'description' => $description,
                 'is_available' => true,
             ]);
             if ($mirror) {
-                $this->enqueue->handle('create_label', 'label', $label->id, ['name' => $label->name, 'color' => '6B7280', 'description' => null], 'label:create:'.$label->id);
-                $this->recorder->change('ResolveLabels', $label, 'Created label', $this->recorder->diffModel($label, ['name', 'color']));
+                $this->enqueue->handle('create_label', 'label', $label->id, ['name' => $label->name, 'color' => '6B7280', 'description' => $label->description], 'label:create:'.$label->id);
+                $this->recorder->change('ResolveLabels', $label, 'Created label', $this->recorder->diffModel($label, ['name', 'color', 'description']));
             }
             $resolved->push($label);
         }
