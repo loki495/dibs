@@ -195,11 +195,23 @@ describe('a live token', function (): void {
         remoteMcpPost(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'todo_set_owner', 'arguments' => ['id' => $issue->id, 'owner' => 'Andres'], '_meta' => ['clientInfo' => ['name' => 'spoofed-local-agent']]]], $token)
             ->assertOk()->assertJsonPath('result.isError', false);
 
-        expect($names)->toHaveCount(14)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner')
+        expect($names)->toHaveCount(15)->toContain('todo_comment', 'todo_add_plan_step', 'todo_set_owner', 'todo_create')
             ->and($issue->refresh()->owner)->toBe('Andres')
             ->and(McpCallLog::query()->where('tool', 'todo_set_owner')->sole()->agent_label)->toStartWith('mcp-remote:')->toHaveLength(19)
             ->and(ChangeLog::query()->where('action', 'SetTodoOwner')->sole()->actor_label)->toStartWith('mcp-remote:');
     });
+});
+
+it('creates through the remote transport and audits the authenticated client', function (): void {
+    config(['dibs-mcp.write_enabled' => true, 'github.owner' => '', 'github.repository' => '']);
+    $token = remoteMcpToken('1');
+
+    remoteMcpPost(['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call', 'params' => ['name' => 'todo_create', 'arguments' => ['title' => 'Audited remote create', 'body' => 'Remote detail'], '_meta' => ['clientInfo' => ['name' => 'spoofed-local-agent']]]], $token)
+        ->assertOk()->assertJsonPath('result.isError', false);
+
+    expect(Issue::query()->sole()->title)->toBe('Audited remote create')
+        ->and(McpCallLog::query()->where('tool', 'todo_create')->sole()->agent_label)->toStartWith('mcp-remote:')->toHaveLength(19)
+        ->and(ChangeLog::query()->where('action', 'CreateTodoIssue')->sole()->actor_label)->toStartWith('mcp-remote:');
 });
 
 describe('per-IP limits on the OAuth routes', function (): void {

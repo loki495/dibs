@@ -18,6 +18,7 @@ use App\Mcp\Tools\NextTodoStep;
 use App\Mcp\Tools\PeekTodoTasks;
 use App\Mcp\Tools\Remote\AddPlanStepTool;
 use App\Mcp\Tools\Remote\RemoteCommentOnTodoTask;
+use App\Mcp\Tools\Remote\RemoteCreateTodoTask;
 use App\Mcp\Tools\Remote\SetTodoOwnerTool;
 use App\Mcp\Tools\SearchTodoIssues;
 use Laravel\Mcp\Server;
@@ -28,7 +29,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 /**
  * The remote (HTTPS) MCP server behind AuthenticateRemoteMcp at /mcp. It lists only the tools that are
  * safe without a host process: claims bind to a local PID, so no claim lifecycle tool is offered here.
- * The three write tools are listed and callable only while remote writes are enabled and the token
+ * The write tools are listed and callable only while remote writes are enabled and the token
  * holds dibs:write (RemoteWriteGate).
  */
 #[Name('Dibs')]
@@ -49,6 +50,7 @@ class RemoteTodoServer extends Server
         DescribeTodoClaimTool::class,
         FindDroppedWorkTool::class,
         RemoteCommentOnTodoTask::class,
+        RemoteCreateTodoTask::class,
         AddPlanStepTool::class,
         SetTodoOwnerTool::class,
     ];

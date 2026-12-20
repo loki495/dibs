@@ -6,6 +6,7 @@ use App\Mcp\Servers\RemoteTodoServer;
 use App\Mcp\Servers\TodoServer;
 use App\Mcp\Tools\CreateTodoTask;
 use App\Mcp\Tools\DescribeTodoServer;
+use App\Mcp\Tools\Remote\RemoteCreateTodoTask;
 
 /*
  * Pins the remote tool list: adding or removing a tool here is a deliberate, reviewed change.
@@ -20,12 +21,13 @@ function remoteToolNames(string $server): array
     return $names;
 }
 
-it('lists exactly the 11 read tools and the 3 scope-gated write tools', function (): void {
+it('lists exactly the 11 read tools and the 4 scope-gated write tools', function (): void {
     expect(remoteToolNames(RemoteTodoServer::class))->toBe([
         'todo_add_plan_step',
         'todo_claim_status',
         'todo_comment',
         'todo_context',
+        'todo_create',
         'todo_dropped',
         'todo_list',
         'todo_metadata',
@@ -42,13 +44,19 @@ it('lists exactly the 11 read tools and the 3 scope-gated write tools', function
 it('offers no other write, claim or report tool', function (): void {
     $remote = remoteToolNames(RemoteTodoServer::class);
 
-    foreach (['todo_create', 'todo_scaffold_plan', 'todo_revise', 'todo_claim', 'todo_heartbeat', 'todo_release', 'todo_complete', 'todo_reopen', 'todo_report_bug'] as $excluded) {
+    foreach (['todo_scaffold_plan', 'todo_revise', 'todo_claim', 'todo_heartbeat', 'todo_release', 'todo_complete', 'todo_reopen', 'todo_report_bug'] as $excluded) {
         expect($remote)->not->toContain($excluded);
     }
 });
 
 it('adds only the two remote-only write tools to the local server tools', function (): void {
     expect(array_values(array_diff(remoteToolNames(RemoteTodoServer::class), remoteToolNames(TodoServer::class))))->toBe(['todo_add_plan_step', 'todo_set_owner']);
+});
+
+it('registers the bounded remote create class and excludes the local create class', function (): void {
+    $tools = (new ReflectionProperty(RemoteTodoServer::class, 'tools'))->getDefaultValue();
+
+    expect($tools)->toContain(RemoteCreateTodoTask::class)->not->toContain(CreateTodoTask::class);
 });
 
 it('answers a read tool through the remote server', function (): void {

@@ -14,6 +14,7 @@ beforeEach(function (): void {
     $this->stateDir = sys_get_temp_dir().'/dibs-test-mcp-http-'.getmypid().'-'.bin2hex(random_bytes(4));
     config([
         'dibs-mcp.enabled' => true,
+        'dibs-mcp.write_enabled' => false,
         'dibs-mcp.public_base_url' => 'https://dibs.example',
         'dibs-mcp.passphrase_hash' => password_hash('route-passphrase', PASSWORD_BCRYPT, ['cost' => 4]),
         'dibs-mcp.allowed_redirect_uris' => 'https://client.example/callback',

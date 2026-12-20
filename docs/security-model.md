@@ -132,15 +132,19 @@ the only layout where a compromised web tier stays inside a container.
 
 - **Attack.** When `DIBS_MCP_ENABLED` is on, `/mcp` and the OAuth routes are reachable by anyone who can
   reach the host. A stolen access or refresh token reads every record, including private task text, and
-  with `dibs:write` can comment, add plan steps and set owners. Five wrong passphrases in 15 minutes lock
+  with `dibs:write` can create durable tasks or knowledge records, comment, add plan steps and set owners.
+  Five wrong passphrases in 15 minutes lock
   approval for everyone, so a stranger can delay a new client's approval.
 - **Preconditions.** Network access to the public origin. Approving a client needs the passphrase. Reading
   needs a live token.
 - **Mitigations today.** OAuth 2.1 with PKCE S256 and a passphrase approval page. Only token hashes are
   stored, outside the workspace database. Access tokens last an hour, and refresh tokens rotate, with
-  replay revoking the family. There are global and per-IP rate limits. No claim, complete, revise, create
-  or delete tool is offered remotely, and write tools need both `DIBS_MCP_WRITE_ENABLED` and the
-  `dibs:write` scope. Untrusted GitHub text is withheld as for local agents. Remote calls are logged as
+  replay revoking the family. There are global and per-IP rate limits. No claim, complete, revise,
+  reopen, scaffold or delete tool is offered remotely. The 11 read tools and four write tools are an
+  explicit allowlist; write tools need both `DIBS_MCP_WRITE_ENABLED` and the `dibs:write` scope and share
+  a write rate limit. Remote `todo_create` accepts one durable record with a limited field set, refuses
+  rule labels and rule-labelled parents, and rejects batch, temporary, link and other local-only fields.
+  Untrusted GitHub text is withheld as for local agents. Remote calls are logged as
   `mcp-remote:<client id prefix>`.
 - **What to do.** Keep the connector off unless you use it. If a proxy guards the host, bypass it only for
   `/mcp`, `/oauth/*` and `/.well-known/oauth-*`. Leave `DIBS_MCP_WRITE_ENABLED` off unless a client needs to

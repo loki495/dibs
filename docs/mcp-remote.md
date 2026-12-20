@@ -13,11 +13,17 @@ security model.
 - **Read**, with any token: `todo_status`, `todo_context`, `todo_metadata`, `todo_list`, `todo_search`,
   `todo_show`, `todo_peek`, `todo_queue_status`, `todo_next`, `todo_claim_status` and `todo_dropped`.
 - **Write**, only with a token you granted write access to while `DIBS_MCP_WRITE_ENABLED=true`:
+  - `todo_create` creates one durable task or knowledge record. Rule labels and rule-labelled parents
+    are refused; batch creation, temporary tasks, links and other local-only create fields are unsupported.
   - `todo_comment` adds a comment. It cannot edit one, and rule records refuse it.
   - `todo_add_plan_step` adds a step under a plan.
   - `todo_set_owner` sets or clears an issue's free-text owner.
-- **Not offered:** creating or revising tasks, completing, reopening, scaffolding plans, any delete, and the
+- **Not offered:** revising tasks, completing, reopening, scaffolding plans, any delete, and the
   claim lifecycle. Claims bind to a process on the Dibs host, which a remote client does not have.
+
+There are 11 read tools and four write tools. Remote `todo_create` accepts only `title`, `body`,
+`parentId`, `area`, `groupId`, `labelNames`, `labelIds` and `idempotencyKey`; see the full contract for
+parent assignment inheritance and retry behavior.
 
 ## Set it up
 
